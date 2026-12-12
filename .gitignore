@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# IDE
+.idea/
+
+# Данные потребителей: исходники и крупные выходные файлы не хранятся в git.
+# Малые отчёты (*.md, *.json, sources.csv, сводные таблицы) остаются отслеживаемыми.
+Data/consumers/raw/
+Data/consumers/intermediate/
+Data/consumers/processed/consumers_eu_*.csv
+Data/consumers/processed/consumers_eu_*.parquet
+Data/consumers/processed/unassigned_cells.csv
+
+# Реестр электростанций: исходники и промежуточные файлы (крупные, чужие лицензии)
+Data/powerplants/raw/
+Data/powerplants/intermediate/
+*.part

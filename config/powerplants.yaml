@@ -1,0 +1,144 @@
+# Конфигурация исследования: объединённый реестр электростанций ЕС-27
+# Дата среза фиксируется здесь и используется всеми стадиями.
+
+study:
+  name: powerplants_eu
+  snapshot_date: "2026-12-11"          # дата среза статусов/актуальности
+  timezone: "UTC"
+  territorial_policy: >
+    Основной результат — установки, физически расположенные на территории
+    государств-членов ЕС-27 (включая территориальные воды и исключительные
+    экономические зоны, отнесённые к этим государствам). Заморские территории,
+    не входящие в таможенную/энергетическую территорию ЕС (например, французские
+    заморские департаменты, нидерландские Карибские острова), в основной CSV не
+    включаются и сохраняются в отдельной вспомогательной выгрузке. Косово (XK)
+    сохраняется как отдельная страна вне ЕС-27. Морские ветропарки включаются по
+    официальной принадлежности морской зоны, а не по расстоянию до суши.
+  include_non_eu: false                 # не-ЕС строки -> powerplants_non_eu.csv
+  min_capacity_filter_mw: 0.0           # нижнего порога для станций нет
+  unit_min_capacity_mw: 0.1             # порог для БЛОЧНЫХ записей распределённой
+                                        # генерации (OPSD VRE, MaStR): ниже — агрегированный
+                                        # пробел, а не фиктивные станции
+  exclude_storage_only: true            # чистые накопители отдельно (powerplants_storage.csv)
+  currency_of_energy: "MWh"
+  capacity_unit: "MW"
+
+countries_eu27: [AT, BE, BG, HR, CY, CZ, DK, EE, FI, FR, DE, GR, HU, IE, IT, LV,
+                 LT, LU, MT, NL, PL, PT, RO, SK, SI, ES, SE]
+
+# Заморские/спорные территории: политика обработки
+territories:
+  overseas_excluded: [GF, GP, MQ, RE, YT, PM, BL, MF, NC, PF, WF, TF, AW, CW, SX, BQ]
+  disputed_included: []                 # напр. XK — вне ЕС, в основной CSV не попадает
+  country_alias:                        # нестандартные коды -> ISO2
+    UK: GB
+    EL: GR
+    XK: XK
+    "Czech Republic": CZ
+    Czechia: CZ
+    Deutschland: DE
+
+paths:
+  root: "Data/powerplants"
+  raw: "Data/powerplants/raw"
+  intermediate: "Data/powerplants/intermediate"
+  processed: "Data/powerplants/processed"
+  reports: "Data/powerplants/reports"
+  docs: "docs/powerplants"
+
+# ---------------------------------------------------------------------------
+# Справочники
+# ---------------------------------------------------------------------------
+fuel_types: [nuclear, coal, lignite, gas, oil, hydro, wind, solar, biomass,
+             biogas, waste, geothermal, marine, other, mixed, unknown]
+
+statuses: [operating, partially_operating, standby, temporarily_out_of_service,
+           construction, planned, retired, cancelled, unknown]
+
+# Статусы, попадающие в основной CSV
+publish_statuses: [operating, partially_operating]
+
+# Технологии (подтипы) — контролируемый словарь
+technologies:
+  nuclear: [PWR, BWR, PHWR, RBMK, AGR, FBR, SMR, unspecified]
+  coal: [steam_turbine_pc, supercritical_pc, USC, IGCC, CFB, unspecified]
+  lignite: [steam_turbine_pc, unspecified]
+  gas: [CCGT, OCGT, steam_turbine, ICE, unspecified]
+  oil: [steam_turbine, ICE, unspecified]
+  hydro: [run_of_river, reservoir, pumped_storage, unspecified]
+  wind: [onshore, offshore, unspecified]
+  solar: [PV, CSP, unspecified]
+  biomass: [combustion, unspecified]
+  biogas: [combustion, engine, unspecified]
+  waste: [incineration, unspecified]
+  geothermal: [binary, flash, dry_steam, unspecified]
+  marine: [tidal, wave, unspecified]
+
+# Приоритет источников по атрибутам (1 = высший). Внутри семейства — по дате.
+attribute_priority:
+  status:      [national, gem, entsoe, opsd, jrc, ppm, osm, tz, others]
+  capacity:    [national, gem, entsoe, jrc, opsd, ppm, osm, tz, others]
+  coordinates: [national, osm, entsoe, jrc, gem, ppm, tz, opsd, others]
+  name:        [national, gem, entsoe, opsd, jrc, osm, ppm, tz, others]
+  fuel:        [national, gem, entsoe, jrc, opsd, ppm, osm, tz, others]
+  technology:  [national, gem, jrc, entsoe, opsd, ppm, osm, tz, others]
+
+# ---------------------------------------------------------------------------
+# Сопоставление (entity resolution)
+# ---------------------------------------------------------------------------
+matching:
+  # радиусы отбора кандидатов (км), по технологии
+  radius_km:
+    default: 2.0
+    nuclear: 1.0
+    coal: 1.0
+    lignite: 1.0
+    gas: 1.0
+    oil: 1.0
+    biomass: 1.0
+    biogas: 1.0
+    waste: 1.0
+    hydro: 2.0
+    wind: 8.0
+    solar: 8.0
+    geothermal: 2.0
+    marine: 5.0
+  # пороги решений по взвешенной оценке (калибруются, см. reports/dedup_calibration.md)
+  thresholds:
+    match: 0.86
+    review: 0.70        # ниже — пара не выносится в review (шум в плотных областях)
+  weights:
+    id_exact: 0.55
+    name_sim: 0.22
+    distance: 0.16
+    tech_agree: 0.05
+    capacity_ratio: 0.02
+  # максимальный разброс внутри кластера (км) — защита от транзитивного замыкания
+  max_cluster_diameter_km:
+    default: 5.0
+    wind: 20.0
+    solar: 20.0
+  name_similarity_floor: 0.55      # ниже — пара не рассматривается (кроме сильных ID)
+  vre_unit_radius_km: 2.0          # радиус для блочных записей ветра/солнца
+  candidate_cap: 60                # макс. число кандидатов на запись (ближайшие)
+
+# ---------------------------------------------------------------------------
+# Загрузка данных
+# ---------------------------------------------------------------------------
+network:
+  timeout_s: 120
+  retries: 3
+  backoff_s: 5
+  user_agent: "PyPSA_EU powerplants pipeline (research, NS Final Project 2026)"
+  chunk_bytes: 8388608
+
+# Порог мощности для включения малых установок из национальных реестров
+national_registry:
+  mastr_min_capacity_mw: 0.1       # ниже — агрегируется по технологии/земле
+  mastr_include_storage: true
+  store_detailed_below_mw: false
+
+# Контрольные данные для оценки покрытия (агрегаты, НЕ источники станций)
+coverage_reference:
+  - irena_capacity
+  - opsd_national_capacity

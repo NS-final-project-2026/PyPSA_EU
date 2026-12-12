@@ -1,0 +1,409 @@
+{
+ "source": "https://data.jrc.ec.europa.eu/dataset/76a6b550-253c-44a4-9a4c-d22079e7bf62",
+ "doi": "10.2905/JRC.XDKBE3R",
+ "methodology": "https://publications.jrc.ec.europa.eu/repository/handle/JRC136080",
+ "citation_year": 2019,
+ "layers": {
+  "ind": {
+   "layer": "ind",
+   "description": "промышленность (final energy consumption, industry)",
+   "path": "Data/consumers/raw/jrc/electricity_ind_demand_2019.tif",
+   "driver": "GTiff",
+   "count": 1,
+   "dtype": "float32",
+   "width": 12853,
+   "height": 8495,
+   "crs": "EPSG:3035",
+   "epsg": 3035,
+   "transform": [
+    1000.0,
+    0.0,
+    -2825000.0,
+    0.0,
+    -1000.0,
+    5418000.0
+   ],
+   "pixel_size_m": [
+    1000.0,
+    1000.0
+   ],
+   "bounds": [
+    -2825000.0,
+    -3077000.0,
+    10028000.0,
+    5418000.0
+   ],
+   "nodata": 0.0,
+   "mask_source": "nodata",
+   "mask_valid_pixels": 452208,
+   "scale": 1.0,
+   "offset": 0.0,
+   "units": null,
+   "units_declared": false,
+   "tags": {
+    "AREA_OR_POINT": "Area"
+   },
+   "stats": {
+    "n_total": 109186235,
+    "n_nodata_declared": 108734027,
+    "n_zero": 108734027,
+    "n_negative": 0,
+    "n_positive": 452208,
+    "n_nonfinite": 0,
+    "min": 0.0,
+    "max": 754190.875,
+    "mean_positive": 178.46778869628906,
+    "sum_all": 80704552.31984942,
+    "sum_positive": 80704552.31984943
+   },
+   "geographic_extent_of_nonzero": {
+    "valid_x_min_m": 946500.0,
+    "valid_x_max_m": 6505500.0,
+    "valid_y_min_m": 942500.0,
+    "valid_y_max_m": 5305500.0,
+    "valid_row_min": 112,
+    "valid_row_max": 4475,
+    "valid_col_min": 3771,
+    "valid_col_max": 9330
+   }
+  },
+  "oth": {
+   "layer": "oth",
+   "description": "домохозяйства, коммерческие и государственные услуги, сельское и рыбное хозяйство",
+   "path": "Data/consumers/raw/jrc/electricity_oth_demand_2019.tif",
+   "driver": "GTiff",
+   "count": 1,
+   "dtype": "float32",
+   "width": 12853,
+   "height": 8495,
+   "crs": "EPSG:3035",
+   "epsg": 3035,
+   "transform": [
+    1000.0,
+    0.0,
+    -2825000.0,
+    0.0,
+    -1000.0,
+    5418000.0
+   ],
+   "pixel_size_m": [
+    1000.0,
+    1000.0
+   ],
+   "bounds": [
+    -2825000.0,
+    -3077000.0,
+    10028000.0,
+    5418000.0
+   ],
+   "nodata": 0.0,
+   "mask_source": "nodata",
+   "mask_valid_pixels": 4064863,
+   "scale": 1.0,
+   "offset": 0.0,
+   "units": null,
+   "units_declared": false,
+   "tags": {
+    "AREA_OR_POINT": "Area"
+   },
+   "stats": {
+    "n_total": 109186235,
+    "n_nodata_declared": 105121372,
+    "n_zero": 105121372,
+    "n_negative": 0,
+    "n_positive": 4064863,
+    "n_nonfinite": 0,
+    "min": 0.0,
+    "max": 585606.375,
+    "mean_positive": 31.292802810668945,
+    "sum_all": 127200959.63083604,
+    "sum_positive": 127200959.63083604
+   },
+   "geographic_extent_of_nonzero": {
+    "valid_x_min_m": 944500.0,
+    "valid_x_max_m": 6505500.0,
+    "valid_y_min_m": 942500.0,
+    "valid_y_max_m": 5307500.0,
+    "valid_row_min": 110,
+    "valid_row_max": 4475,
+    "valid_col_min": 3769,
+    "valid_col_max": 9330
+   }
+  },
+  "tra": {
+   "layer": "tra",
+   "description": "транспорт",
+   "path": "Data/consumers/raw/jrc/electricity_tra_demand_2019.tif",
+   "driver": "GTiff",
+   "count": 1,
+   "dtype": "float32",
+   "width": 12853,
+   "height": 8495,
+   "crs": "EPSG:3035",
+   "epsg": 3035,
+   "transform": [
+    1000.0,
+    0.0,
+    -2825000.0,
+    0.0,
+    -1000.0,
+    5418000.0
+   ],
+   "pixel_size_m": [
+    1000.0,
+    1000.0
+   ],
+   "bounds": [
+    -2825000.0,
+    -3077000.0,
+    10028000.0,
+    5418000.0
+   ],
+   "nodata": 0.0,
+   "mask_source": "nodata",
+   "mask_valid_pixels": 1481697,
+   "scale": 1.0,
+   "offset": 0.0,
+   "units": null,
+   "units_declared": false,
+   "tags": {
+    "AREA_OR_POINT": "Area"
+   },
+   "stats": {
+    "n_total": 109186235,
+    "n_nodata_declared": 107704538,
+    "n_zero": 107704538,
+    "n_negative": 0,
+    "n_positive": 1481697,
+    "n_nonfinite": 0,
+    "min": 0.0,
+    "max": 16855.595703125,
+    "mean_positive": 3.375521421432495,
+    "sum_all": 5001500.29996404,
+    "sum_positive": 5001500.299964039
+   },
+   "geographic_extent_of_nonzero": {
+    "valid_x_min_m": 944500.0,
+    "valid_x_max_m": 5951500.0,
+    "valid_y_min_m": 942500.0,
+    "valid_y_max_m": 5307500.0,
+    "valid_row_min": 110,
+    "valid_row_max": 4475,
+    "valid_col_min": 3769,
+    "valid_col_max": 8776
+   }
+  },
+  "tri": {
+   "layer": "tri",
+   "description": "входное потребление при преобразовании энергии (transformation input)",
+   "path": "Data/consumers/raw/jrc/electricity_tri_demand_2019.tif",
+   "driver": "GTiff",
+   "count": 1,
+   "dtype": "float32",
+   "width": 12853,
+   "height": 8495,
+   "crs": "EPSG:3035",
+   "epsg": 3035,
+   "transform": [
+    1000.0,
+    0.0,
+    -2825000.0,
+    0.0,
+    -1000.0,
+    5418000.0
+   ],
+   "pixel_size_m": [
+    1000.0,
+    1000.0
+   ],
+   "bounds": [
+    -2825000.0,
+    -3077000.0,
+    10028000.0,
+    5418000.0
+   ],
+   "nodata": 0.0,
+   "mask_source": "nodata",
+   "mask_valid_pixels": 422416,
+   "scale": 1.0,
+   "offset": 0.0,
+   "units": null,
+   "units_declared": false,
+   "tags": {
+    "AREA_OR_POINT": "Area"
+   },
+   "stats": {
+    "n_total": 109186235,
+    "n_nodata_declared": 108763819,
+    "n_zero": 108763819,
+    "n_negative": 0,
+    "n_positive": 422416,
+    "n_nonfinite": 0,
+    "min": 0.0,
+    "max": 86995.8359375,
+    "mean_positive": 49.82906723022461,
+    "sum_all": 21048595.470250294,
+    "sum_positive": 21048595.470250294
+   },
+   "geographic_extent_of_nonzero": {
+    "valid_x_min_m": 946500.0,
+    "valid_x_max_m": 6504500.0,
+    "valid_y_min_m": 942500.0,
+    "valid_y_max_m": 5305500.0,
+    "valid_row_min": 112,
+    "valid_row_max": 4475,
+    "valid_col_min": 3771,
+    "valid_col_max": 9329
+   }
+  },
+  "neu": {
+   "layer": "neu",
+   "description": "неэнергетическое использование",
+   "path": "Data/consumers/raw/jrc/electricity_neu_demand_2019.tif",
+   "driver": "GTiff",
+   "count": 1,
+   "dtype": "float32",
+   "width": 12853,
+   "height": 8495,
+   "crs": "EPSG:3035",
+   "epsg": 3035,
+   "transform": [
+    1000.0,
+    0.0,
+    -2825000.0,
+    0.0,
+    -1000.0,
+    5418000.0
+   ],
+   "pixel_size_m": [
+    1000.0,
+    1000.0
+   ],
+   "bounds": [
+    -2825000.0,
+    -3077000.0,
+    10028000.0,
+    5418000.0
+   ],
+   "nodata": 0.0,
+   "mask_source": "nodata",
+   "mask_valid_pixels": 0,
+   "scale": 1.0,
+   "offset": 0.0,
+   "units": null,
+   "units_declared": false,
+   "tags": {
+    "AREA_OR_POINT": "Area"
+   },
+   "stats": {
+    "n_total": 109186235,
+    "n_nodata_declared": 109186235,
+    "n_zero": 109186235,
+    "n_negative": 0,
+    "n_positive": 0,
+    "n_nonfinite": 0,
+    "min": 0.0,
+    "max": 0.0,
+    "mean_positive": 0.0,
+    "sum_all": 0.0,
+    "sum_positive": 0.0
+   },
+   "geographic_extent_of_nonzero": {}
+  },
+  "tot": {
+   "layer": "tot",
+   "description": "совокупный спрос по методологии JRC",
+   "path": "Data/consumers/raw/jrc/electricity_tot_demand_2019.tif",
+   "driver": "GTiff",
+   "count": 1,
+   "dtype": "float32",
+   "width": 12853,
+   "height": 8495,
+   "crs": "EPSG:3035",
+   "epsg": 3035,
+   "transform": [
+    1000.0,
+    0.0,
+    -2825000.0,
+    0.0,
+    -1000.0,
+    5418000.0
+   ],
+   "pixel_size_m": [
+    1000.0,
+    1000.0
+   ],
+   "bounds": [
+    -2825000.0,
+    -3077000.0,
+    10028000.0,
+    5418000.0
+   ],
+   "nodata": 0.0,
+   "mask_source": "nodata",
+   "mask_valid_pixels": 4069536,
+   "scale": 1.0,
+   "offset": 0.0,
+   "units": null,
+   "units_declared": false,
+   "tags": {
+    "AREA_OR_POINT": "Area"
+   },
+   "stats": {
+    "n_total": 109186235,
+    "n_nodata_declared": 105116699,
+    "n_zero": 105116699,
+    "n_negative": 0,
+    "n_positive": 4069536,
+    "n_nonfinite": 0,
+    "min": 0.0,
+    "max": 754253.6875,
+    "mean_positive": 57.489505767822266,
+    "sum_all": 233955607.71702427,
+    "sum_positive": 233955607.71702427
+   },
+   "geographic_extent_of_nonzero": {
+    "valid_x_min_m": 944500.0,
+    "valid_x_max_m": 6505500.0,
+    "valid_y_min_m": 942500.0,
+    "valid_y_max_m": 5307500.0,
+    "valid_row_min": 110,
+    "valid_row_max": 4475,
+    "valid_col_min": 3769,
+    "valid_col_max": 9330
+   }
+  }
+ },
+ "grid_consistency": {
+  "same_crs": true,
+  "same_transform": true,
+  "same_size": true,
+  "same_pixel": true,
+  "grid_shape": [
+   8495,
+   12853
+  ],
+  "total_cells": 109186235,
+  "all_nonnegative": true,
+  "all_finite": true,
+  "nodata_equals_zero": true,
+  "identity": {
+   "n_cells_tot_positive": 4069536,
+   "max_abs_residual_toe": 0.011429667472839355,
+   "sum_residual_toe": -0.003875538686543223,
+   "rel_residual_of_total": -1.6565273747277704e-11,
+   "cells_rel_residual_gt_1e3": 0,
+   "tot_positive_but_components_zero": 0,
+   "components_positive_but_tot_zero": 0,
+   "max_abs_residual_rel": 1.169911721333521e-07
+  }
+ },
+ "interpretation_notes": [
+  "Все шесть слоёв — одна и та же сетка EPSG:3035, шаг 1000 м, прямоугольник (-2825000, -3077000) - (10028000, 5418000).",
+  "nodata = 0.0 во всех слоях: штатная маска файла не отличает 'нет данных' от 'нулевое потребление'. Поэтому нули трактуются как истинные нули только внутри области, покрытой полигонами стран, а вне неё — как отсутствие данных.",
+  "Позлементное тождество tot = ind+oth+tra+tri+neu выполняется численно (невязка -1.66e-11 от суммы tot): слои являются разложением tot, следовательно нули в секторе — это настоящие нули, а не замаскированные пропуски. Это и есть эмпирическое подтверждение структуры маски.",
+  "Единицы в файлах не объявлены; toe установлен по методологии JRC и подтверждён масштабом сумм (см. quality_report.md): сумма tot ≈ 234e6 toe ≈ 2.72 ПВт·ч.",
+  "Слой neu (неэнергетическое использование) полностью нулевой: у электроэнергии нет неэнергетического использования в балансах ЕС.",
+  "scale=1, offset=0 — дополнительное масштабирование не требуется; значения float32, диапазон 4e-4 … 7.5e5 toe."
+ ]
+}
