@@ -1,0 +1,28 @@
+{
+  "generation": {
+    "rows": 302301,
+    "mapped_rows": 302263,
+    "invalid_values": 38,
+    "unmapped_rows": 0,
+    "valid_input_mw": 1619809.3973141802,
+    "mapped_mw": 1619809.3973141802,
+    "unmapped_mw": 0.0
+  },
+  "consumption": {
+    "rows": 4135510,
+    "mapped_rows": 4125938,
+    "invalid_values": 0,
+    "unmapped_rows": 9572,
+    "valid_input_mw": 280573.0581926748,
+    "mapped_mw": 279774.24148283957,
+    "unmapped_mw": 798.8167098352154
+  },
+  "nodes": 7017,
+  "edges": 10359,
+  "virtual_nodes": 2060,
+  "consumer_column": "final_demand_mw",
+  "consumer_unit": "MW",
+  "power_factor": 1.0,
+  "generation_temporal_filter": null,
+  "graph_type": "undirected multigraph"
+}

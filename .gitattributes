@@ -1,0 +1,2 @@
+ata/consumers/consumers_eu_2019.csv filter=lfs diff=lfs merge=lfs -text
+/Data/consumers/consumers_eu_2019.csv filter=lfs diff=lfs merge=lfs -text
