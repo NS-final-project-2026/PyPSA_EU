@@ -1,0 +1,9 @@
+numpy
+pandas
+matplotlib
+geopandas
+pyproj
+shapely
+pillow
+jupyterlab
+ipykernel
