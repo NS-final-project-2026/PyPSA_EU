@@ -2,6 +2,7 @@
 
 Run from the repository root: python src/merge_datasets.py --help
 Input CSVs are never modified. The consumer schema and units must be known.
+Outputs: Data/merged (original model) and Data/normalized (balanced model).
 """
 from pathlib import Path
 import argparse
@@ -162,6 +163,105 @@ def infer_unit(column):
     raise ValueError(f'Units of {column!r} are not explicit. Specify --consumer-unit after checking the data documentation.')
 
 
+def save_normalized_dataset(nodes, edges, graph, data, exclude_countries=()):
+    """Export the country-filtered, globally balanced model from mapped data.
+
+    Same coverage criterion as network_graph_visualization.ipynb: a country
+    needs at least one valid mapped generation and consumption record.
+    No spatial assignment is repeated, and the original graph is not modified.
+    """
+    # Match the notebook's treatment of country codes and missing coverage.
+    codes = nodes.country_code.astype('string').str.strip().str.upper().fillna('')
+    coverage = nodes.assign(country_code=codes).groupby('country_code').agg(
+        n_powerplants=('n_powerplants', 'sum'),
+        n_consumers=('n_consumers', 'sum'),
+        generation_mw=('generation_mw', 'sum'),
+        consumption_mw=('consumption_mw', 'sum'),
+    )
+    excluded = {c.strip().upper() for c in exclude_countries}
+    coverage['included'] = ((coverage.n_powerplants > 0) &
+                            (coverage.n_consumers > 0) &
+                            (coverage.index != '') &
+                            ~coverage.index.isin(excluded))
+    selected = coverage.index[coverage.included].tolist()
+    norm_nodes = nodes.loc[codes.isin(selected)].copy()
+    G_total = float(norm_nodes.generation_mw.sum())
+    L_total = float(norm_nodes.consumption_mw.sum())
+    if not np.isfinite([G_total, L_total]).all() or G_total <= 0 or L_total <= 0:
+        raise ValueError('No sufficient mapped generation and consumption in selected countries.')
+    alpha = L_total / G_total
+    if alpha > 1:
+        print('WARNING: alpha > 1; normalized generation exceeds installed capacity.', flush=True)
+
+    # Keep nominal values for reference. The standard fields in the NEW
+    # dataset describe the normalized model, including GraphML's weight.
+    norm_nodes['generation_nominal_mw'] = norm_nodes['generation_mw']
+    norm_nodes['weight_nominal_mw'] = norm_nodes['weight_mw']
+    norm_nodes['generation_mean_mw'] = alpha * norm_nodes['generation_nominal_mw']
+    norm_nodes['weight_mean_mw'] = norm_nodes['generation_mean_mw'] - norm_nodes['consumption_mw']
+    norm_nodes['generation_mw'] = norm_nodes['generation_mean_mw']
+    norm_nodes['weight_mw'] = norm_nodes['weight_mean_mw']
+    residual = float(norm_nodes.weight_mw.sum())
+    tolerance = max(1e-7, 1e-10 * L_total)
+    if abs(residual) > tolerance:
+        raise RuntimeError('Normalized global balance check failed.')
+    if (norm_nodes.loc[norm_nodes.is_virtual, ['generation_mw', 'consumption_mw', 'weight_mw']] != 0).any().any():
+        raise RuntimeError('Virtual nodes must remain transit-only after normalization.')
+
+    # Induced subgraph: keep all buses of selected countries and only edges
+    # with both endpoints retained, including parallel and cross-border edges.
+    ids = set(norm_nodes.bus_id)
+    norm_edges = edges.loc[edges.bus0.isin(ids) & edges.bus1.isin(ids)].copy()
+    norm_graph = graph.subgraph(ids).copy()
+    for r in norm_nodes.itertuples(index=False):
+        norm_graph.nodes[r.bus_id].update(
+            weight=float(r.weight_mw),
+            weight_mw=float(r.weight_mw),
+            generation_mw=float(r.generation_mw),
+            generation_nominal_mw=float(r.generation_nominal_mw),
+            generation_mean_mw=float(r.generation_mean_mw),
+            weight_nominal_mw=float(r.weight_nominal_mw),
+            weight_mean_mw=float(r.weight_mean_mw),
+            consumption_mw=float(r.consumption_mw),
+            country_code=str(r.country_code),
+        )
+    norm_graph.graph.update(normalization_factor=float(alpha), model='globally_normalized')
+    if (norm_graph.number_of_nodes() != len(norm_nodes) or
+            norm_graph.number_of_edges() != len(norm_edges)):
+        raise RuntimeError('Normalized subgraph topology check failed.')
+    # Edge weights are inherited unchanged from the original graph.
+    for r in norm_edges.itertuples(index=False):
+        if norm_graph[r.bus0][r.bus1][r.edge_id]['weight'] != float(r.capacity_mw):
+            raise RuntimeError('Edge capacity changed during normalization.')
+
+    report = dict(
+        normalization_factor=float(alpha),
+        included_countries=selected,
+        excluded_countries=coverage.index[~coverage.included].tolist(),
+        manually_excluded_countries=sorted(excluded),
+        coverage_rule='at least one valid mapped generation and consumption record per country',
+        nodes=len(norm_nodes), edges=len(norm_edges),
+        virtual_nodes=int(norm_nodes.is_virtual.sum()),
+        generation_nominal_mw=G_total,
+        generation_mean_mw=float(norm_nodes.generation_mean_mw.sum()),
+        consumption_mw=L_total,
+        balance_mw=residual,
+        alpha_exceeds_one=bool(alpha > 1),
+        graph_type='undirected multigraph',
+        model_assumption='uniform relative generation; no losses or external exchanges',
+    )
+    out = data / 'normalized'
+    out.mkdir(parents=True, exist_ok=True)
+    norm_nodes.to_csv(out / 'nodes.csv', index=False)
+    norm_edges.to_csv(out / 'edges.csv', index=False)
+    nx.write_graphml(norm_graph, out / 'graph.graphml')
+    coverage.to_csv(out / 'country_coverage.csv')
+    (out / 'merge_report.json').write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding='utf-8')
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    print(f'Saved normalized dataset to {out}')
+
+
 def main():
 
     p = argparse.ArgumentParser(description=__doc__)
@@ -179,6 +279,9 @@ def main():
     p.add_argument('--boundary-country')
     p.add_argument('--chunksize', type=int, default=200_000)
     p.add_argument('--power-factor', type=float, default=1.0)
+
+    p.add_argument('--exclude-countries', nargs='*', default=[],
+                   help='ISO alpha-2 country codes to exclude from normalized dataset only.')
 
     args = p.parse_args()
     if not (0 < args.power_factor <= 1) or args.chunksize <= 0:
@@ -261,6 +364,7 @@ def main():
     (out/'merge_report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
     print(json.dumps(report,indent=2,ensure_ascii=False))
     print(f'Saved to {out}')
+    save_normalized_dataset(nodes, edges, graph, data, args.exclude_countries)
 
 
 if __name__ == '__main__':
