@@ -1,64 +1,58 @@
 """Карты электростанций из powerplants.csv. Python 3.10+.
 
-pip install pandas numpy matplotlib geopandas pyproj
+pip install pandas numpy matplotlib pyproj
 python src/powerplant_map_code/plot_powerplants.py
 python src/powerplant_map_code/plot_powerplants.py --scope eu
 """
 from pathlib import Path
 import argparse
 import re
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from map_settings import COMMON_COUNTRIES, MAP_EXTENT, COUNTRY_CODES
 
 import numpy as np
 import pandas as pd
-import geopandas as gpd
 import matplotlib
 # Backend Matplotlib не меняется при импорте.
 import matplotlib.pyplot as plt
-import matplotlib.patheffects as pe
+from matplotlib.collections import LineCollection
 from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
 from matplotlib.ticker import LogLocator, FuncFormatter
 from pyproj import Transformer
-from shapely.geometry import box
+from consumers import load_country_boundaries
 
 EU = set('Austria Belgium Bulgaria Croatia Cyprus Czechia Denmark Estonia Finland France Germany Greece Hungary Ireland Italy Latvia Lithuania Luxembourg Malta Netherlands Poland Portugal Romania Slovakia Slovenia Spain Sweden'.split())
 # Названия категорий из Fueltype; отдельный цвет используется на общей карте.
 FUELS = {
-    'Solar': ('Солнечная энергетика', '#e5a000'),
-    'Wind': ('Ветроэнергетика', '#218cc0'),
-    'Hydro': ('Гидроэнергетика', '#173f91'),
-    'Natural Gas': ('Природный газ', '#df5836'),
-    'Nuclear': ('Атомная энергетика', '#8f42b5'),
-    'Hard Coal': ('Каменный уголь', '#222222'),
-    'Lignite': ('Бурый уголь', '#865533'),
-    'Oil': ('Нефтепродукты', '#b82d4e'),
-    'Biogas': ('Биогаз', '#389e54'),
-    'Solid Biomass': ('Твёрдая биомасса', '#6a822a'),
-    'Waste': ('Отходы', '#b05e91'),
-    'Geothermal': ('Геотермальная энергетика', '#e47815'),
-    'Battery': ('Аккумуляторы', '#16a69b'),
-    'Hydrogen Storage': ('Хранение водорода', '#756be8'),
-    'Heat Storage': ('Тепловые накопители', '#c09871'),
-    'Mechanical Storage': ('Механические накопители', '#597485'),
-    'Other': ('Прочее', '#909090'),
+    'Solar': ('Solar power', '#e5a000'),
+    'Wind': ('Wind power', '#218cc0'),
+    'Hydro': ('Hydropower', '#173f91'),
+    'Natural Gas': ('Natural gas', '#df5836'),
+    'Nuclear': ('Nuclear power', '#8f42b5'),
+    'Hard Coal': ('Hard coal', '#222222'),
+    'Lignite': ('Lignite', '#865533'),
+    'Oil': ('Oil', '#b82d4e'),
+    'Biogas': ('Biogas', '#389e54'),
+    'Solid Biomass': ('Solid biomass', '#6a822a'),
+    'Waste': ('Waste', '#b05e91'),
+    'Geothermal': ('Geothermal power', '#e47815'),
+    'Battery': ('Batteries', '#16a69b'),
+    'Hydrogen Storage': ('Hydrogen storage', '#756be8'),
+    'Heat Storage': ('Heat storage', '#c09871'),
+    'Mechanical Storage': ('Mechanical storage', '#597485'),
+    'Other': ('Other', '#909090'),
 }
-# Положения подписей стран (долгота, широта), не координаты станций.
-LABELS = {'PT':(-8,39.6),'ES':(-3.7,40.2),'FR':(2.4,46.6),'IE':(-8,53.3),
-          'GB':(-2.8,54.7),'BE':(4.5,50.7),'NL':(5.5,52.4),'LU':(6.1,49.7),
-          'DE':(10.3,51.2),'DK':(9.5,56.2),'NO':(10,62.5),'SE':(16,63),
-          'FI':(26,64.7),'EE':(25.5,58.7),'LV':(25,57),'LT':(24,55.3),
-          'PL':(19.2,52.1),'CZ':(15.5,49.8),'SK':(19.3,48.7),'AT':(14,47.6),
-          'CH':(8.3,46.8),'IT':(12,43.2),'SI':(14.8,46.1),'HR':(16.2,45.4),
-          'HU':(19.4,47.2),'RO':(25,45.8),'BG':(25.2,42.7),'GR':(22.5,39.4),
-          'CY':(33.1,35.1),'MT':(14.4,35.9),'UA':(31.3,49),'MD':(28.6,47.1),
-          'RS':(20.8,44.1),'BA':(17.8,44.1),'AL':(20,41.1),'ME':(19.3,42.7),
-          'MK':(21.7,41.6),'IS':(-19,65),'TR':(33,39),'BY':(28,53.5)}
 
 
 def load_plants(path, scope, year):
     """Одна строка CSV = одна точка. Не агрегируем и не додумываем мощность."""
     columns = ['Fueltype', 'Country', 'Capacity', 'lat', 'lon', 'DateIn', 'DateOut']
     df = pd.read_csv(path, usecols=columns)
+    df["country_code"] = df["Country"].map(COUNTRY_CODES)
+    df = df.loc[df["country_code"].isin(COMMON_COUNTRIES)].copy()
     if scope == 'eu':
         df = df[df['Country'].isin(EU)]
     for col in ['Capacity', 'lat', 'lon', 'DateIn', 'DateOut']:
@@ -88,16 +82,21 @@ def load_plants(path, scope, year):
 
 
 def get_extent(df):
-    """Одинаковые границы для всех карт; ни одна точка не обрезается."""
-    return (min(1.7e6, df.x.min() - 150_000), max(6.55e6, df.x.max() + 150_000),
-            min(1.15e6, df.y.min() - 150_000), max(5.8e6, df.y.max() + 150_000))
+    """Общий кадр для карт потребления и электростанций."""
+    return MAP_EXTENT
 
 
 def load_boundaries(path):
-    world = gpd.read_file(path).to_crs('EPSG:4326')
-    # Обрезаем мировой слой до региона, чтобы не проектировать антиподы.
-    world = gpd.clip(world, box(-70, 24, 55, 85))
-    return world.to_crs('EPSG:3035')
+    """Загрузить те же границы и точки подписей GISCO, что и в consumers_analysis.
+
+    path — папка кэша. Старый путь к GeoJSON поддерживается для совместимости
+    с существующим интерфейсом PowerplantsMap; используется общий кэш проекта.
+    """
+    cache_dir = Path(path)
+    if cache_dir.suffix:
+        cache_dir = Path(__file__).resolve().parents[2] / 'Data' / 'boundaries'
+    segments, labels = load_country_boundaries(cache_dir)
+    return {'segments': segments, 'labels': labels}
 
 
 def size_function(p, norm, max_size=36, min_size=0.22):
@@ -133,9 +132,9 @@ LIGHT_STYLE = {
 
 def set_legend_text_color(legend):
     """Явный цвет всех подписей, включая заголовок легенды."""
-    legend.get_title().set_color('#222222')
+    legend.get_title().set_color('black')
     for text in legend.get_texts():
-        text.set_color('#222222')
+        text.set_color('black')
     return legend
 
 
@@ -149,34 +148,49 @@ def size_legend(ax, norm, unknown=False, y=0.26):
                       label=fmt(p)) for p in values]
     if unknown:
         handles.append(Line2D([], [], linestyle='', marker='x', color='#999999',
-                              markersize=4, label='Нет данных'))
-    legend = ax.legend(handles=handles, title='Размер точки, МВт', loc='upper left',
+                              markersize=4, label='Unknown capacity'))
+    legend = ax.legend(handles=handles, title='Installed capacity, MW', loc='upper left',
                        bbox_to_anchor=(0, y), frameon=False, fontsize=9,
                        title_fontsize=10, borderaxespad=0, labelspacing=0.65,
-                       labelcolor='#222222')
+                       labelcolor='black')
     return set_legend_text_color(legend)
 
 
 def make_canvas(world, extent, transform, title, subtitle):
-    fig = plt.figure(figsize=(16.5, 10.3), facecolor='white')
-    ax = fig.add_axes([0.025, 0.075, 0.68, 0.83])
-    side = fig.add_axes([0.72, 0.075, 0.26, 0.83]); side.axis('off')
-    world.plot(ax=ax, facecolor='#fafafa', edgecolor='#777777', linewidth=0.42, zorder=1)
-    ax.set_xlim(extent[:2]); ax.set_ylim(extent[2:]); ax.set_aspect('equal')
+    """Белый фон, контуры и подписи в том же стиле, что на картах потребления."""
+    fig = plt.figure(figsize=(11.5, 11.5), facecolor='white')
+    ax = fig.add_axes([0.025, 0.11, 0.68, 0.80])
+    side = fig.add_axes([0.72, 0.11, 0.26, 0.80])
+    side.set_axis_off()
+    ax.add_collection(LineCollection(
+        world['segments'], colors='#555555', linewidths=0.45, zorder=3,
+    ))
+    ax.set_xlim(extent[:2])
+    ax.set_ylim(extent[2:])
+    ax.set_aspect('equal')
     ax.set_axis_off()
-    for code, (lon, lat) in LABELS.items():
-        x, y = transform.transform(lon, lat)
-        if extent[0] < x < extent[1] and extent[2] < y < extent[3]:
-            ax.text(x, y, code, ha='center', va='center', fontsize=7.5,
-                    color='#414141', zorder=5,
-                    path_effects=[pe.withStroke(linewidth=2.3, foreground='white', alpha=0.9)])
-    # Масштабная линейка в метрах проекции (локальный масштаб приближённый).
-    w, h = extent[1]-extent[0], extent[3]-extent[2]
-    x0, y0 = extent[0]+0.045*w, extent[2]+0.05*h
-    ax.plot([x0, x0+500_000], [y0, y0], color='#333333', lw=2.4, zorder=6)
-    ax.text(x0+250_000, y0+0.018*h, '≈ 500 км', ha='center', fontsize=9, color='#222222', zorder=6)
-    fig.text(0.365, 0.965, title, ha='center', va='top', fontsize=19, weight='semibold', color='#222222')
-    fig.text(0.365, 0.925, subtitle, ha='center', va='top', fontsize=11, color='#505050')
+    ax.set_title(f'{title}\n{subtitle}', fontsize=15, pad=15, color='black')
+
+    for code in COMMON_COUNTRIES:
+        if code not in world['labels']:
+            continue
+        x, y = world['labels'][code]
+        if extent[0] <= x <= extent[1] and extent[2] <= y <= extent[3]:
+            ax.text(
+                x, y, code, ha='center', va='center', fontsize=8,
+                color='black', zorder=4, clip_on=True,
+                bbox=dict(facecolor='white', edgecolor='none', alpha=0.65, pad=0.5),
+            )
+
+    # Линейка и её положение совпадают с оформлением карт потребления.
+    w, h = extent[1] - extent[0], extent[3] - extent[2]
+    candidates = np.array([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) * 1000
+    candidates = candidates[candidates <= 0.18 * w]
+    length = float(candidates[-1]) if len(candidates) else w / 5
+    x0, y0 = extent[0] + 0.035 * w, extent[2] + 0.045 * h
+    ax.plot([x0, x0 + length], [y0, y0], color='black', lw=3, zorder=5)
+    ax.text(x0 + length / 2, y0 + 0.018 * h, f'{length / 1000:g} km',
+            ha='center', fontsize=9, color='black', zorder=5)
     return fig, ax, side
 
 
@@ -188,36 +202,41 @@ def plot_unknown(ax, data):
 
 
 def footer(fig, df, scope, year):
+    """Сводка, статус дат и источник границ; весь текст на рисунке — английский."""
     total = df.Capacity.sum(min_count=1)
-    power_text = f'{total/1000:,.2f} ГВт' if pd.notna(total) else 'нет данных'
-    info = (f'Записей: {len(df):,}  |  Сумма известных мощностей: {power_text}'
-            f'  |  Без мощности: {df.Capacity.isna().sum():,}')
-    fig.text(0.035, 0.048, info, fontsize=10, color='#383838')
-    note = 'Все записи CSV; статус не проверялся.' if year is None else f'Фильтр по DateIn / DateOut на {year} год; неизвестные даты сохранены.'
-    fig.text(0.035, 0.025, note + '  |  Проекция EPSG:3035; границы: Natural Earth (по умолчанию).', fontsize=8.5, color='#666666')
+    power_text = f'{total / 1000:,.2f} GW' if pd.notna(total) else 'unknown'
+    info = (f'Records: {len(df):,}  ·  Known installed capacity: {power_text}'
+            f'  ·  Missing capacity: {df.Capacity.isna().sum():,}')
+    fig.text(0.5, 0.065, info, ha='center', fontsize=10, color='black')
+    note = ('Selected countries; operating status not verified.' if year is None
+            else f'DateIn/DateOut filter: {year}; unknown dates retained.')
+    fig.text(0.5, 0.04, note, ha='center', fontsize=9, color='black')
+    fig.text(0.5, 0.015,
+             'Capacity: powerplants.csv · Boundaries: © EuroGeographics / Eurostat–GISCO 2020',
+             ha='center', fontsize=8, color='black')
 
 
 @matplotlib.rc_context(LIGHT_STYLE)
 def plot_type(df, fuel, world, extent, transform, norm, output, dpi, scope, year, cmap):
     part = df[df.Fueltype == fuel]
     name = FUELS.get(fuel, (fuel, '#777777'))[0]
-    region = 'ЕС-27' if scope == 'eu' else 'Европа'
-    fig, ax, side = make_canvas(world, extent, transform, f'{name} — {region}',
-                                'Цвет и размер точки: мощность, МВт')
+    region = f"{len(COMMON_COUNTRIES)} EU countries"
+    fig, ax, side = make_canvas(world, extent, transform, f'{name} · {region}',
+                                'Colour and size: installed capacity, MW')
     plot_unknown(ax, part)
     known = part[part.Capacity.notna()]
     ax.scatter(known.x, known.y, c=known.Capacity, s=size_function(known.Capacity, norm),
-               cmap=cmap, norm=norm, alpha=0.78, linewidths=0, zorder=3)
+               cmap=cmap, norm=norm, alpha=0.78, linewidths=0, zorder=1)
     # Общая цветовая шкала для всех категорий.
     cax = fig.add_axes([0.76, 0.40, 0.022, 0.43])
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     cb = fig.colorbar(sm, cax=cax)
-    cb.set_label('Мощность, МВт (лог. шкала)', fontsize=10, color='#222222')
+    cb.set_label('Installed capacity, MW (logarithmic scale)', fontsize=10, color='black')
     cb.locator = LogLocator(base=10, numticks=8)
     cb.formatter = FuncFormatter(lambda v, _: fmt(v))
     cb.update_ticks()
-    cb.ax.tick_params(labelsize=9, colors='#222222')
-    cb.ax.yaxis.get_offset_text().set_color('#222222')
+    cb.ax.tick_params(labelsize=9, colors='black')
+    cb.ax.yaxis.get_offset_text().set_color('black')
     cb.outline.set_edgecolor('#333333')
     size_legend(side, norm, part.Capacity.isna().any(), y=0.29)
     footer(fig, part, scope, year)
@@ -230,22 +249,22 @@ def plot_type(df, fuel, world, extent, transform, norm, output, dpi, scope, year
 
 @matplotlib.rc_context(LIGHT_STYLE)
 def plot_all(df, world, extent, transform, norm, output, dpi, scope, year, palette):
-    region = 'ЕС-27' if scope == 'eu' else 'Европа'
-    fig, ax, side = make_canvas(world, extent, transform, f'Все энергетические объекты — {region}',
-                                'Цвет: тип объекта  ·  Размер: мощность, МВт')
+    region = f"{len(COMMON_COUNTRIES)} EU countries"
+    fig, ax, side = make_canvas(world, extent, transform, f'All energy facilities · {region}',
+                                'Colour: facility type · Size: installed capacity, MW')
     # Один scatter, а не цикл по типам, чтобы сохранить глобальный порядок по мощности.
     known = df[df.Capacity.notna()]
     ax.scatter(known.x, known.y, c=known.Fueltype.map(palette),
-               s=size_function(known.Capacity, norm), alpha=0.70, linewidths=0, zorder=3)
+               s=size_function(known.Capacity, norm), alpha=0.70, linewidths=0, zorder=1)
     missing = df[df.Capacity.isna()]
     if len(missing):
         ax.scatter(missing.x, missing.y, c=missing.Fueltype.map(palette),
-                   s=9, marker='x', linewidths=0.65, alpha=0.85, zorder=4)
+                   s=9, marker='x', linewidths=0.65, alpha=0.85, zorder=2)
     handles = [Line2D([], [], linestyle='', marker='o', color=palette[fuel], markersize=5,
                       label=f'{FUELS.get(fuel, (fuel,))[0]}') for fuel in palette]
-    legend = side.legend(handles=handles, title='Тип объекта', loc='upper left', frameon=False,
+    legend = side.legend(handles=handles, title='Facility type', loc='upper left', frameon=False,
                          bbox_to_anchor=(0, 1), borderaxespad=0, fontsize=9, title_fontsize=10,
-                         labelspacing=0.55, handletextpad=0.5, labelcolor='#222222')
+                         labelspacing=0.55, handletextpad=0.5, labelcolor='black')
     set_legend_text_color(legend)
     side.add_artist(legend)
     size_legend(side, norm, df.Capacity.isna().any(), y=0.43 if len(handles) >= 15 else 0.55)
@@ -261,7 +280,8 @@ def main():
     project_root = Path(__file__).resolve().parents[2]
     parser.add_argument('csv', type=Path, nargs='?', default=project_root / 'Data' / 'powerplants' / 'powerplants.csv')
     parser.add_argument('--output', type=Path, default=project_root / 'maps' / 'powerplants')
-    parser.add_argument('--boundaries', type=Path, default=Path(__file__).with_name('europe_boundaries.geojson'))
+    parser.add_argument('--boundaries', type=Path, default=project_root / 'Data' / 'boundaries',
+                        help='Папка кэша границ и подписей GISCO')
     parser.add_argument('--scope', choices=['all', 'eu'], default='all')
     parser.add_argument('--year', type=int, default=None)
     parser.add_argument('--dpi', type=int, default=300)
